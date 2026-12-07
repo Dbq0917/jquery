@@ -71,11 +71,34 @@ function sortOrder( a, b ) {
  */
 jQuery.uniqueSort = function( results ) {
 	var i,
-		j = 1;
+		j = 1,
+		alreadyOrdered = true;
 
 	hasDuplicate = false;
 
-	sort.call( results, sortOrder );
+	// The sets passed here are normally already in document order: selector
+	// engines return matches in document order and callers only concatenate
+	// such ordered sets. Verify every adjacent pair with the same comparator
+	// used by the sort below. The scan is exhaustive rather than sampling a
+	// few positions, so a sequence that passes is genuinely ordered. When the
+	// scan finds an inversion, fall back to the full sort instead of trusting
+	// the fast path.
+	for ( i = 1; i < results.length; i++ ) {
+		if ( sortOrder( results[ i - 1 ], results[ i ] ) > 0 ) {
+			alreadyOrdered = false;
+			break;
+		}
+	}
+
+	if ( !alreadyOrdered ) {
+
+		// The scan invokes sortOrder too, which sets hasDuplicate as a side
+		// effect; reset it so the sort's own comparisons drive duplicate
+		// removal exactly as before.
+		hasDuplicate = false;
+
+		sort.call( results, sortOrder );
+	}
 
 	if ( hasDuplicate ) {
 
